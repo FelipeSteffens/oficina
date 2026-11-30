@@ -87,7 +87,7 @@ export async function create(data, context) {
     }, conn);
 
     for (const item of itensNormalizados) {
-      await orcamentoRepository.addItem({ ...item, orcamentoId }, conn);
+      await orcamentoRepository.addItem({ ...item, orcamentoId: id }, conn);
     }
     return id;
   });

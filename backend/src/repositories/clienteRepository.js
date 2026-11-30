@@ -1,11 +1,13 @@
-import { query, queryOne } from '../config/db.js';
+import { pool, query, queryOne } from '../config/db.js';
 
 export async function findByUsuarioId(usuarioId) {
   return queryOne('SELECT * FROM clientes WHERE usuario_id = ?', [usuarioId]);
 }
 
-export async function findById(id) {
-  return queryOne('SELECT * FROM clientes WHERE id = ?', [id]);
+export async function findById(id, conn = null) {
+  const executor = conn || pool;
+  const [rows] = await executor.execute('SELECT * FROM clientes WHERE id = ?', [id]);
+  return rows[0] ?? null;
 }
 
 export async function findByEmail(email) {
@@ -20,13 +22,14 @@ export async function listAll() {
   );
 }
 
-export async function create({ usuarioId, nomeCompleto, cpf, telefone, email, endereco }) {
-  const [result] = await query(
+export async function create({ usuarioId, nomeCompleto, cpf, telefone, email, endereco }, conn = null) {
+  const executor = conn || pool;
+  const [result] = await executor.execute(
     `INSERT INTO clientes (usuario_id, nome_completo, cpf, telefone, email, endereco)
      VALUES (?, ?, ?, ?, ?, ?)`,
     [usuarioId, nomeCompleto, cpf || null, telefone, email, endereco || null],
   );
-  return findById(result.insertId);
+  return findById(result.insertId, conn);
 }
 
 export async function update(id, fields) {

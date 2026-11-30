@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env.js';
+import { withTransaction } from '../config/db.js';
 import * as usuarioRepository from '../repositories/usuarioRepository.js';
 import * as clienteRepository from '../repositories/clienteRepository.js';
 import * as oficinaRepository from '../repositories/oficinaRepository.js';
@@ -58,20 +59,35 @@ export async function registerCliente(data) {
   const emailNorm = String(email).trim().toLowerCase();
   if (await usuarioRepository.findByEmail(emailNorm)) throw conflict('Este e-mail já está cadastrado.');
 
-  const usuario = await usuarioRepository.create({
-    nome: String(nome).trim(),
-    email: emailNorm,
-    senhaHash: await hashPassword(senha),
-    perfil: 'cliente',
-  });
+  const nomeNorm = String(nome).trim();
+  const senhaHash = await hashPassword(senha);
 
-  await clienteRepository.create({
-    usuarioId: usuario.id,
-    nomeCompleto: String(nome).trim(),
-    cpf: cpf || null,
-    telefone,
-    email: emailNorm,
-    endereco: endereco || null,
+  const usuario = await withTransaction(async (conn) => {
+    const created = await usuarioRepository.create({
+      nome: nomeNorm,
+      email: emailNorm,
+      senhaHash,
+      perfil: 'cliente',
+    }, conn);
+
+    await clienteRepository.create({
+      usuarioId: created.id,
+      nomeCompleto: nomeNorm,
+      cpf: cpf || null,
+      telefone,
+      email: emailNorm,
+      endereco: endereco || null,
+    }, conn);
+
+    await auditoriaRepository.insert({
+      usuarioId: created.id,
+      oficinaId: null,
+      acao: 'CLIENTE_CADASTRADO',
+      referencia: `usuario#${created.id}`,
+      detalhes: `Cliente ${nomeNorm} cadastrado via cadastro público.`,
+    }, conn);
+
+    return created;
   });
 
   return sessionFor(usuario.id);
@@ -88,37 +104,45 @@ export async function registerOficina(data) {
   }
   const emailNorm = String(emailResponsavel).trim().toLowerCase();
   if (await usuarioRepository.findByEmail(emailNorm)) throw conflict('Este e-mail já está cadastrado.');
+  if (await oficinaRepository.findByCnpj(String(cnpj).trim())) throw conflict('Já existe uma oficina cadastrada com este CNPJ.');
 
-  const oficina = await oficinaRepository.create({
-    nome: nomeOficina,
-    cnpj,
-    endereco: endereco || '',
-    telefone: telefoneOficina || '',
-    email: emailOficina || emailNorm,
-    responsavel_nome: responsavelNome || nomeOficina,
-  });
+  const nomeResponsavel = String(responsavelNome || nomeOficina).trim();
+  const senhaHash = await hashPassword(senha);
 
-  const usuario = await usuarioRepository.create({
-    nome: responsavelNome,
-    email: emailNorm,
-    senhaHash: await hashPassword(senha),
-    perfil: 'admin_oficina',
-  });
+  const usuario = await withTransaction(async (conn) => {
+    const oficina = await oficinaRepository.create({
+      nome: String(nomeOficina).trim(),
+      cnpj: String(cnpj).trim(),
+      endereco: endereco || '',
+      telefone: telefoneOficina || '',
+      email: emailOficina || emailNorm,
+      responsavel_nome: nomeResponsavel,
+    }, conn);
 
-  await funcionarioRepository.create({
-    usuarioId: usuario.id,
-    oficinaId: oficina.id,
-    nome: responsavelNome,
-    contato: telefoneOficina || '',
-    funcao: 'Administrador da Oficina',
-  });
+    const created = await usuarioRepository.create({
+      nome: nomeResponsavel,
+      email: emailNorm,
+      senhaHash,
+      perfil: 'admin_oficina',
+    }, conn);
 
-  await auditoriaRepository.insert({
-    usuarioId: usuario.id,
-    oficinaId: oficina.id,
-    acao: 'OFICINA_CADASTRADA',
-    referencia: `oficina#${oficina.id}`,
-    detalhes: `Oficina ${oficina.nome} cadastrada via cadastro público.`,
+    await funcionarioRepository.create({
+      usuarioId: created.id,
+      oficinaId: oficina.id,
+      nome: nomeResponsavel,
+      contato: telefoneOficina || '',
+      funcao: 'Administrador da Oficina',
+    }, conn);
+
+    await auditoriaRepository.insert({
+      usuarioId: created.id,
+      oficinaId: oficina.id,
+      acao: 'OFICINA_CADASTRADA',
+      referencia: `oficina#${oficina.id}`,
+      detalhes: `Oficina ${oficina.nome} cadastrada via cadastro público, com acesso ${emailNorm} (perfil admin_oficina).`,
+    }, conn);
+
+    return created;
   });
 
   return sessionFor(usuario.id);

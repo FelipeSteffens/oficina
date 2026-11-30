@@ -241,8 +241,30 @@ Principais grupos:
 
 ---
 
+## Testes automatizados
+
+A API possui uma bateria E2E que sobe um banco exclusivo (`autotrack_pro_e2e`) a partir de
+`database/schema.sql`, inicia a API na porta **3999**, executa **99 verificações** e, ao final,
+derruba a API e remove o banco. O banco real configurado em `backend/.env` não é alterado.
+
+```bash
+cd backend
+npm run test:e2e
+```
+
+A bateria cobre: autenticação e sessão, RBAC, isolamento por oficina/cliente, cadastro público,
+garagem e vínculos, estoque e movimentações, funcionários e criação de login, orçamentos
+(criação/aprovação/recusa/conversão em OS), conclusão transacional de OS (baixa de estoque,
+quilometragem, histórico imutável e rollback por estoque insuficiente), agendamentos, dashboards,
+administração global, auditoria e tratamento de erros.
+
+---
+
 ## Validações realizadas
 
-- Backend: `node --check` em **67 arquivos** — 0 falhas; importação de `src/app.js` OK.
+- Backend: `node --check` em **68 arquivos** — 0 falhas; importação de `src/app.js` OK.
+- API E2E: **99/99** verificações aprovadas em banco isolado.
 - Frontend: `npm run build` (Vite) — build de produção concluído com sucesso.
-- Não foi possível validar a execução contra um MySQL local neste ambiente; importe `database/schema.sql` e siga o passo 2 para testar a API.
+- Interface: smoke test autenticado nas **48 rotas/telas** dos perfis cliente, funcionário,
+  admin de oficina e admin geral, sem telas brancas, erros de console ou respostas 4xx/5xx
+  inesperadas.
