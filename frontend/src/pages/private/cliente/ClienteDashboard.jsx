@@ -60,7 +60,7 @@ export default function ClienteDashboard() {
           actions={<Button to="/app/cliente/orcamentos" variant="ghost" size="sm">Ver todos</Button>}>
           {data?.orcamentos?.length ? (
             <div className="space-y-3">
-              {data.orcamentos.map((orcamento) => (
+              {data.orcamentos.slice(0, 3).map((orcamento) => (
                 <div key={orcamento.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-surface-line p-3.5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><FileText size={18} /></div>
                   <div className="min-w-[180px] flex-1">
@@ -86,7 +86,7 @@ export default function ClienteDashboard() {
         <Card title="Agendamentos" subtitle="Solicitações ativas" className="h-full" actions={<Button to="/app/cliente/agendamentos" variant="ghost" size="sm">Ver agenda</Button>}>
           {data?.agendamentos?.length ? (
             <div className="space-y-3">
-              {data.agendamentos.map((item) => (
+              {data.agendamentos.slice(0, 3).map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-xl bg-surface-soft p-3">
                   <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white shadow-sm">
                     <span className="font-display text-base font-extrabold text-navy-900">{formatDay(item.data_agendamento)}</span>

@@ -15,6 +15,17 @@
       rel="stylesheet"
     />
     <title>AutoTrack Pro — Telemetria para sua oficina</title>
+    <script>
+      // Aplica o tema antes da primeira pintura para evitar "flash" claro.
+      try {
+        var tema = localStorage.getItem('autotrack_theme');
+        var escuro = tema === 'dark' || (!tema && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (escuro) {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
