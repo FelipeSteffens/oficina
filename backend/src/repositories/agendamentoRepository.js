@@ -30,6 +30,30 @@ export async function findById(id) {
   return queryOne(`${FULL_SELECT} WHERE a.id = ? LIMIT 1`, [id]);
 }
 
+/**
+ * Agendamentos exibidos no dashboard: somente solicitações ativas
+ * (pendentes/confirmadas). Prioriza as futuras em ordem crescente e, em seguida,
+ * as mais recentes que já passaram — assim uma solicitação pendente nunca some
+ * do painel apenas porque a data virou.
+ */
+export async function listForDashboard({ clienteId = null, oficinaId = null, limit = 5 } = {}) {
+  const where = ["a.status IN ('pendente','confirmado')"];
+  const params = [];
+  if (clienteId !== null) { where.push('a.cliente_id = ?'); params.push(clienteId); }
+  if (oficinaId !== null) { where.push('a.oficina_id = ?'); params.push(oficinaId); }
+
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 5, 50));
+  const sql = `${FULL_SELECT}
+    WHERE ${where.join(' AND ')}
+    ORDER BY
+      (a.data_agendamento < CURDATE()) ASC,
+      CASE WHEN a.data_agendamento >= CURDATE() THEN a.data_agendamento END ASC,
+      CASE WHEN a.data_agendamento < CURDATE() THEN a.data_agendamento END DESC,
+      a.horario ASC
+    LIMIT ${safeLimit}`;
+  return query(sql, params);
+}
+
 export async function create(data) {
   const [result] = await pool.execute(
     `INSERT INTO agendamentos (veiculo_id, cliente_id, oficina_id, data_agendamento, horario, observacoes, status)

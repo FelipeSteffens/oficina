@@ -6,8 +6,18 @@ import Textarea from '../ui/Textarea.jsx';
 import Button from '../ui/Button.jsx';
 import { formatPlate } from '../../utils/formatters.js';
 
+function todayIso() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 export default function AgendamentoForm({ open, onClose, veiculos = [], onSubmit, loading = false, initial = null, allowStatus = false }) {
-  const [form, setForm] = useState({ veiculoId: '', dataAgendamento: '', horario: '08:00', observacoes: '', status: 'pendente' });
+  const today = todayIso();
+  const [form, setForm] = useState({ veiculoId: '', dataAgendamento: today, horario: '08:00', observacoes: '', status: 'pendente' });
 
   useEffect(() => {
     setForm(initial ? {
@@ -16,7 +26,8 @@ export default function AgendamentoForm({ open, onClose, veiculos = [], onSubmit
       horario: String(initial.horario || '08:00').slice(0, 5),
       observacoes: initial.observacoes || '',
       status: initial.status || 'pendente',
-    } : { veiculoId: veiculos[0]?.id || '', dataAgendamento: '', horario: '08:00', observacoes: '', status: 'pendente' });
+    } : { veiculoId: veiculos[0]?.id || '', dataAgendamento: today, horario: '08:00', observacoes: '', status: 'pendente' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial, open, veiculos]);
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -46,7 +57,7 @@ export default function AgendamentoForm({ open, onClose, veiculos = [], onSubmit
           ))}
         </Select>
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Data" name="dataAgendamento" type="date" value={form.dataAgendamento} onChange={set('dataAgendamento')} required />
+          <Input label="Data" name="dataAgendamento" type="date" min={initial ? undefined : today} value={form.dataAgendamento} onChange={set('dataAgendamento')} required />
           <Input label="Horário" name="horario" type="time" value={form.horario} onChange={set('horario')} required />
         </div>
         {allowStatus && (

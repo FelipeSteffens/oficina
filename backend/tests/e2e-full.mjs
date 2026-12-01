@@ -389,14 +389,18 @@ async function run() {
 
   await test('PATCH /clientes/perfil atualiza dados e restaura', async () => {
     const original = await expectOk(await call('GET', '/clientes/perfil', { token: ctx.tokens.cli1 }));
+    await expectFail(await call('PATCH', '/clientes/perfil', {
+      token: ctx.tokens.cli1,
+      body: { telefone: '(11) 91111-2222' },
+    }), 400, 'atualizar perfil sem confirmar senha');
     const updated = await expectOk(await call('PATCH', '/clientes/perfil', {
       token: ctx.tokens.cli1,
-      body: { telefone: '(11) 91111-2222', endereco: 'Rua QA Perfil, 1' },
+      body: { telefone: '(11) 91111-2222', endereco: 'Rua QA Perfil, 1', senhaAtual: 'Cliente@123' },
     }), 'atualizar perfil');
     eq(updated.telefone, '(11) 91111-2222', 'telefone atualizado');
     await expectOk(await call('PATCH', '/clientes/perfil', {
       token: ctx.tokens.cli1,
-      body: { telefone: original.telefone, endereco: original.endereco },
+      body: { telefone: original.telefone, endereco: original.endereco, senhaAtual: 'Cliente@123' },
     }), 'restaurar perfil');
   });
 

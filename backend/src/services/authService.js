@@ -9,6 +9,7 @@ import * as auditoriaRepository from '../repositories/auditoriaRepository.js';
 import { hashPassword, comparePassword } from '../utils/password.js';
 import { AppError, badRequest, conflict, unauthorized } from '../utils/AppError.js';
 import { normalizePlate } from '../utils/formatters.js';
+import { assertPassword, phoneError } from '../utils/validation.js';
 
 function signToken(user) {
   return jwt.sign({ id: user.id, perfil: user.perfil }, config.jwt.secret, {
@@ -56,6 +57,9 @@ export async function login(email, senha) {
 export async function registerCliente(data) {
   const { nome, email, senha, cpf, telefone, endereco } = data;
   if (!nome || !email || !senha || !telefone) throw badRequest('Nome, e-mail, senha e telefone são obrigatórios.');
+  assertPassword(senha, badRequest);
+  const telefoneErro = phoneError(telefone);
+  if (telefoneErro) throw badRequest(telefoneErro);
   const emailNorm = String(email).trim().toLowerCase();
   if (await usuarioRepository.findByEmail(emailNorm)) throw conflict('Este e-mail já está cadastrado.');
 
@@ -105,6 +109,11 @@ export async function registerOficina(data) {
   const emailNorm = String(emailResponsavel).trim().toLowerCase();
   if (await usuarioRepository.findByEmail(emailNorm)) throw conflict('Este e-mail já está cadastrado.');
   if (await oficinaRepository.findByCnpj(String(cnpj).trim())) throw conflict('Já existe uma oficina cadastrada com este CNPJ.');
+  assertPassword(senha, badRequest);
+  if (telefoneOficina) {
+    const telefoneErro = phoneError(telefoneOficina, 'telefone da oficina');
+    if (telefoneErro) throw badRequest(telefoneErro);
+  }
 
   const nomeResponsavel = String(responsavelNome || nomeOficina).trim();
   const senhaHash = await hashPassword(senha);

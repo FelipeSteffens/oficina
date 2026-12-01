@@ -34,7 +34,7 @@ export default function OficinaDashboard() {
   const kpis = data?.kpis || {};
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader eyebrow="Painel operacional" title={`Olá, ${user?.nome?.split(' ')[0]}!`} subtitle="Visão consolidada das operações da sua oficina."
         actions={<Button to="/app/oficina/os" icon={Wrench}>Nova ordem de serviço</Button>} />
 
@@ -47,17 +47,17 @@ export default function OficinaDashboard() {
         <StatCard icon={CheckCircle2} label="Concluídas (30 dias)" value={kpis.concluidas_mes ?? 0} tone="emerald" hint="Finalizadas com histórico gravado" />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Card title="Atendimentos nos últimos 6 meses" subtitle="Volume de OS e faturamento">
+      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+        <Card title="Atendimentos nos últimos 6 meses" subtitle="Volume de OS e faturamento" className="h-full">
           <OsPorMesChart data={data?.osPorMes} />
         </Card>
-        <Card title="Distribuição por status" subtitle="Todas as ordens de serviço">
+        <Card title="Distribuição por status" subtitle="Todas as ordens de serviço" className="h-full">
           <StatusPieChart data={data?.statusSeries} />
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Card title="Atendimentos recentes" subtitle="Últimas ordens de serviço registradas"
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card title="Atendimentos recentes" subtitle="Últimas ordens de serviço registradas" className="h-full"
           actions={<Button to="/app/oficina/os" variant="ghost" size="sm">Ver todas</Button>} padded={false}>
           <div className="px-5 pb-5">
             {data?.atendimentosRecentes?.length ? (
@@ -81,7 +81,7 @@ export default function OficinaDashboard() {
         </Card>
 
         <div className="space-y-6">
-          <Card title="Próximos agendamentos" actions={<Button to="/app/oficina/agendamentos" variant="ghost" size="sm">Ver agenda</Button>}>
+          <Card title="Agendamentos" subtitle="Solicitações ativas" actions={<Button to="/app/oficina/agendamentos" variant="ghost" size="sm">Ver agenda</Button>}>
             {data?.proximosAgendamentos?.length ? (
               <div className="space-y-3">
                 {data.proximosAgendamentos.map((item) => (
@@ -98,7 +98,7 @@ export default function OficinaDashboard() {
                   </div>
                 ))}
               </div>
-            ) : <EmptyState icon={CalendarDays} title="Agenda livre" description="Nenhum agendamento futuro." />}
+            ) : <EmptyState icon={CalendarDays} title="Agenda livre" description="Nenhum agendamento ativo no momento." className="border-0 bg-transparent" />}
           </Card>
 
           <Card title="Orçamentos aguardando resposta" actions={<Button to="/app/oficina/orcamentos" variant="ghost" size="sm">Ver todos</Button>}>
@@ -121,10 +121,10 @@ export default function OficinaDashboard() {
         </div>
       </div>
 
-      <Card title="Veículos atendidos recentemente" className="mt-6" actions={<Button to="/app/oficina/veiculos" variant="ghost" size="sm">Ver frota</Button>}>
+      <Card title="Veículos atendidos recentemente" actions={<Button to="/app/oficina/veiculos" variant="ghost" size="sm">Ver frota</Button>}>
         {data?.veiculosAtendidos?.length ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.veiculosAtendidos.map((veiculo) => (
+            {data.veiculosAtendidos.slice(0, 6).map((veiculo) => (
               <div key={veiculo.id} className="flex items-center gap-3 rounded-xl border border-surface-line p-3.5">
                 <div className="rounded-xl bg-navy-900 p-2.5 text-white"><CarFront size={17} /></div>
                 <div className="min-w-0 flex-1">

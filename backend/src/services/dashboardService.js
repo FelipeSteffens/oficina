@@ -17,7 +17,7 @@ export async function oficinaDashboard(context) {
     dashboardRepository.oficinaStatusSeries(oficinaId),
     osRepository.listByFilters({ oficinaId, search: '' }),
     veiculoRepository.listAuthorizedByOficina(oficinaId),
-    agendamentoRepository.listByFilters({ oficinaId, upcomingOnly: true }),
+    agendamentoRepository.listForDashboard({ oficinaId, limit: 5 }),
     orcamentoRepository.listByFilters({ oficinaId, status: 'pendente' }),
   ]);
 
@@ -41,7 +41,7 @@ export async function clienteDashboard(context) {
     veiculoRepository.listByCliente(clienteId),
     osRepository.listByFilters({ clienteId }),
     orcamentoRepository.listByFilters({ clienteId }),
-    agendamentoRepository.listByFilters({ clienteId, upcomingOnly: true }),
+    agendamentoRepository.listForDashboard({ clienteId, limit: 5 }),
   ]);
 
   return {

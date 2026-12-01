@@ -44,7 +44,7 @@ export default function ClienteDashboard() {
   const kpis = data?.kpis || {};
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader eyebrow="Área do cliente" title="Olá, tudo em dia por aqui?" subtitle="Acompanhe seus veículos, serviços e aprovações em um só lugar."
         actions={<Button to="/app/cliente/garagem" icon={CarFront}>Minha garagem</Button>} />
 
@@ -55,8 +55,8 @@ export default function ClienteDashboard() {
         <StatCard icon={History} label="Manutenções registradas" value={kpis.total_manutencoes ?? 0} tone="white" hint="Histórico portátil dos veículos" />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card title="Orçamentos para aprovar" subtitle="Sua decisão libera o serviço" className="xl:col-span-2"
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Card title="Orçamentos para aprovar" subtitle="Sua decisão libera o serviço" className="h-full xl:col-span-2"
           actions={<Button to="/app/cliente/orcamentos" variant="ghost" size="sm">Ver todos</Button>}>
           {data?.orcamentos?.length ? (
             <div className="space-y-3">
@@ -83,7 +83,7 @@ export default function ClienteDashboard() {
           ) : <EmptyState icon={FileText} title="Tudo em dia!" description="Nenhum orçamento aguardando sua aprovação." />}
         </Card>
 
-        <Card title="Próximos agendamentos" actions={<Button to="/app/cliente/agendamentos" variant="ghost" size="sm">Ver agenda</Button>}>
+        <Card title="Agendamentos" subtitle="Solicitações ativas" className="h-full" actions={<Button to="/app/cliente/agendamentos" variant="ghost" size="sm">Ver agenda</Button>}>
           {data?.agendamentos?.length ? (
             <div className="space-y-3">
               {data.agendamentos.map((item) => (
@@ -100,15 +100,15 @@ export default function ClienteDashboard() {
                 </div>
               ))}
             </div>
-          ) : <EmptyState icon={CalendarDays} title="Sem agendamentos" description="Solicite um atendimento quando precisar." />}
+          ) : <EmptyState icon={CalendarDays} title="Sem agendamentos" description="Solicite um atendimento quando precisar." className="border-0 bg-transparent" />}
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Card title="Meus veículos" actions={<Button to="/app/cliente/garagem" variant="ghost" size="sm">Gerenciar</Button>}>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card title="Meus veículos" className="h-full" actions={<Button to="/app/cliente/garagem" variant="ghost" size="sm">Gerenciar</Button>}>
           {data?.veiculos?.length ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              {data.veiculos.map((veiculo) => (
+              {data.veiculos.slice(0, 4).map((veiculo) => (
                 <Button key={veiculo.id} to={`/app/cliente/veiculos/${veiculo.id}`} variant="outline" className="!justify-start !h-auto !py-3">
                   <div className="text-left">
                     <p className="text-sm font-bold">{veiculo.marca} {veiculo.modelo}</p>
@@ -120,10 +120,10 @@ export default function ClienteDashboard() {
           ) : <EmptyState icon={CarFront} title="Garagem vazia" description="Cadastre seu primeiro veículo." />}
         </Card>
 
-        <Card title="Serviços recentes" actions={<Button to="/app/cliente/historico" variant="ghost" size="sm">Histórico</Button>}>
+        <Card title="Serviços recentes" className="h-full" actions={<Button to="/app/cliente/historico" variant="ghost" size="sm">Histórico</Button>}>
           {data?.servicos?.length ? (
             <div className="space-y-3">
-              {data.servicos.map((os) => (
+              {data.servicos.slice(0, 4).map((os) => (
                 <div key={os.id} className="flex items-center gap-3 border-b border-surface-line pb-3 last:border-0 last:pb-0">
                   <div className="rounded-lg bg-navy-900 p-2 text-white"><Wrench size={15} /></div>
                   <div className="min-w-0 flex-1">

@@ -3,6 +3,7 @@ import * as funcionarioRepository from '../repositories/funcionarioRepository.js
 import * as usuarioRepository from '../repositories/usuarioRepository.js';
 import * as auditoriaRepository from '../repositories/auditoriaRepository.js';
 import { hashPassword } from '../utils/password.js';
+import { passwordError, phoneError } from '../utils/validation.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError.js';
 
 function requireOficina(context) {
@@ -44,18 +45,19 @@ export async function create(data, context) {
   if (!nome || !contato || !funcao) {
     throw badRequest('Nome, contato e função são obrigatórios.');
   }
+  const contatoErro = phoneError(contato, 'contato');
+  if (contatoErro) throw badRequest(contatoErro);
   if (!email || !senha) {
     throw badRequest('E-mail e senha são obrigatórios para liberar o acesso do funcionário.');
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw badRequest('Informe um e-mail válido para o acesso.');
   }
-  if (senha.length < 6) {
-    throw badRequest('A senha do funcionário deve ter pelo menos 6 caracteres.');
-  }
   if (await usuarioRepository.findByEmail(email)) {
     throw conflict('Já existe um usuário com este e-mail. Escolha outro ou reative a conta existente.');
   }
+  const senhaErro = passwordError(senha);
+  if (senhaErro) throw badRequest(senhaErro);
 
   const senhaHash = await hashPassword(senha);
 
@@ -99,6 +101,10 @@ export async function update(id, data, context) {
   if (fields.nome === '' || fields.contato === '' || fields.funcao === '') {
     throw badRequest('Nome, contato e função não podem ficar vazios.');
   }
+  if (fields.contato !== undefined) {
+    const contatoErro = phoneError(fields.contato, 'contato');
+    if (contatoErro) throw badRequest(contatoErro);
+  }
 
   const userFields = {};
   if (data.email !== undefined && String(data.email).trim() !== '') {
@@ -110,7 +116,8 @@ export async function update(id, data, context) {
     userFields.email = email;
   }
   if (data.senha !== undefined && String(data.senha).trim() !== '') {
-    if (String(data.senha).length < 6) throw badRequest('A senha deve ter pelo menos 6 caracteres.');
+    const senhaErro = passwordError(data.senha);
+    if (senhaErro) throw badRequest(senhaErro);
     userFields.senha_hash = await hashPassword(data.senha);
   }
   if (fields.nome) userFields.nome = fields.nome;

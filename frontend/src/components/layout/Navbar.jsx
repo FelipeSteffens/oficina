@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 import Logo from './Logo.jsx';
 import Button from '../ui/Button.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useTheme } from '../../contexts/ThemeContext.jsx';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { authenticated } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const links = [
     { to: '/#recursos', label: 'Recursos' },
@@ -29,6 +31,15 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="rounded-lg p-2 text-ink-500 transition hover:bg-surface-soft"
+            aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo noturno'}
+            title={isDark ? 'Modo claro' : 'Modo noturno'}
+          >
+            {isDark ? <Sun size={19} /> : <Moon size={19} />}
+          </button>
           {authenticated ? (
             <Button to="/app" variant="primary">Ir para o painel</Button>
           ) : (
@@ -39,14 +50,24 @@ export default function Navbar() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className="rounded-lg p-2 text-navy-900 md:hidden"
-          aria-label="Abrir menu"
-        >
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="rounded-lg p-2 text-ink-500"
+            aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo noturno'}
+          >
+            {isDark ? <Sun size={21} /> : <Moon size={21} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="rounded-lg p-2 text-navy-900"
+            aria-label="Abrir menu"
+          >
+            {open ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       {open && (

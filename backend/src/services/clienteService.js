@@ -1,7 +1,8 @@
 import * as clienteRepository from '../repositories/clienteRepository.js';
 import * as usuarioRepository from '../repositories/usuarioRepository.js';
 import * as auditoriaRepository from '../repositories/auditoriaRepository.js';
-import { hashPassword } from '../utils/password.js';
+import { hashPassword, comparePassword } from '../utils/password.js';
+import { passwordError, phoneError } from '../utils/validation.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
 
 function requireCliente(context) {
@@ -25,10 +26,23 @@ export async function updatePerfil(data, context) {
   const cliente = await clienteRepository.findById(clienteId);
   if (!cliente) throw notFound('Perfil de cliente não encontrado.');
 
+  // Toda alteração de dados exige a senha atual como confirmação de identidade.
+  if (!data.senhaAtual) {
+    throw badRequest('Confirme sua senha atual para salvar as alterações.');
+  }
+  const usuarioAtual = await usuarioRepository.findByIdSecure(context.id);
+  if (!usuarioAtual || !(await comparePassword(data.senhaAtual, usuarioAtual.senha_hash))) {
+    throw badRequest('Senha atual incorreta. Tente novamente.');
+  }
+
   const clienteFields = {};
   if (data.nomeCompleto !== undefined) clienteFields.nome_completo = String(data.nomeCompleto).trim();
   if (data.cpf !== undefined) clienteFields.cpf = data.cpf || null;
-  if (data.telefone !== undefined) clienteFields.telefone = data.telefone;
+  if (data.telefone !== undefined) {
+    const telefoneErro = phoneError(data.telefone);
+    if (telefoneErro) throw badRequest(telefoneErro);
+    clienteFields.telefone = data.telefone;
+  }
   if (data.endereco !== undefined) clienteFields.endereco = data.endereco || null;
 
   const usuarioFields = {};
@@ -42,9 +56,15 @@ export async function updatePerfil(data, context) {
     usuarioFields.email = emailNorm;
     clienteFields.email = emailNorm;
   }
-  if (data.senha) {
-    if (String(data.senha).length < 6) throw badRequest('A senha deve ter ao menos 6 caracteres.');
-    usuarioFields.senha_hash = await hashPassword(data.senha);
+
+  const novaSenha = data.novaSenha ?? data.senha;
+  if (novaSenha) {
+    const senhaErro = passwordError(novaSenha);
+    if (senhaErro) throw badRequest(senhaErro);
+    if (data.confirmarSenha !== undefined && String(novaSenha) !== String(data.confirmarSenha)) {
+      throw badRequest('A confirmação da nova senha não confere.');
+    }
+    usuarioFields.senha_hash = await hashPassword(novaSenha);
   }
 
   const updatedCliente = await clienteRepository.update(clienteId, clienteFields);

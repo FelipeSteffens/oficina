@@ -33,33 +33,6 @@ export const VINCULO_STATUS = {
 
 export const COMBUSTIVEIS = ['Gasolina', 'Etanol', 'Flex', 'Diesel', 'Híbrido', 'Elétrico', 'GNV'];
 
-export const QUICK_CREDENTIALS = [
-  {
-    perfil: 'Admin Geral',
-    email: 'admin@autotrackpro.com',
-    senha: 'Admin@123',
-    descricao: 'Visão global da plataforma',
-  },
-  {
-    perfil: 'Admin Oficina',
-    email: 'oficina1@autotrackpro.com',
-    senha: 'Oficina@123',
-    descricao: 'Gestão completa da oficina 1',
-  },
-  {
-    perfil: 'Funcionário',
-    email: 'func1@autotrackpro.com',
-    senha: 'Func@123',
-    descricao: 'OS, estoque e agendamentos',
-  },
-  {
-    perfil: 'Cliente',
-    email: 'cliente1@autotrackpro.com',
-    senha: 'Cliente@123',
-    descricao: 'Garagem digital e aprovações',
-  },
-];
-
 export const NAV_OFICINA = [
   { to: '/app/oficina', label: 'Visão geral', icon: 'LayoutDashboard' },
   { to: '/app/oficina/os', label: 'Ordens de serviço', icon: 'Wrench' },

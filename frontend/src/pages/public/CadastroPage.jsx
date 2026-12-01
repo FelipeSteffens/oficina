@@ -8,12 +8,22 @@ import Tabs from '../../components/ui/Tabs.jsx';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useToast } from '../../contexts/ToastContext.jsx';
 import { getErrorMessage } from '../../services/api.js';
+import { maskPhone } from '../../utils/formatters.js';
+import { passwordError, phoneError } from '../../utils/validation.js';
 
-const EMPTY_CLIENTE = { nome: '', email: '', senha: '', telefone: '', cpf: '', endereco: '' };
+const EMPTY_CLIENTE = { nome: '', email: '', senha: '', confirmarSenha: '', telefone: '', cpf: '', endereco: '' };
 const EMPTY_OFICINA = {
-  nomeOficina: '', cnpj: '', responsavelNome: '', emailResponsavel: '', senha: '',
+  nomeOficina: '', cnpj: '', responsavelNome: '', emailResponsavel: '', senha: '', confirmarSenha: '',
   telefoneOficina: '', emailOficina: '', endereco: '',
 };
+
+function assertCadastro(payload) {
+  const senhaErro = passwordError(payload.senha);
+  if (senhaErro) throw new Error(senhaErro);
+  if (payload.senha !== payload.confirmarSenha) throw new Error('A confirmação de senha não confere.');
+  const telefoneErro = phoneError(payload.telefone);
+  if (telefoneErro) throw new Error(telefoneErro);
+}
 
 export default function CadastroPage() {
   const [tab, setTab] = useState('cliente');
@@ -30,6 +40,17 @@ export default function CadastroPage() {
     setLoading(true);
     setError('');
     try {
+      if (tab === 'cliente') {
+        assertCadastro(cliente);
+      } else {
+        const senhaErro = passwordError(oficina.senha);
+        if (senhaErro) throw new Error(senhaErro);
+        if (oficina.senha !== oficina.confirmarSenha) throw new Error('A confirmação de senha não confere.');
+        if (oficina.telefoneOficina) {
+          const telefoneErro = phoneError(oficina.telefoneOficina, 'telefone da oficina');
+          if (telefoneErro) throw new Error(telefoneErro);
+        }
+      }
       const user = tab === 'cliente' ? await registerCliente(cliente) : await registerOficina(oficina);
       toast.success(`Conta criada! Bem-vindo, ${user.nome.split(' ')[0]}.`);
       navigate(user.perfil === 'cliente' ? '/app/cliente' : '/app/oficina', { replace: true });
@@ -90,13 +111,19 @@ export default function CadastroPage() {
             <>
               <Input label="Nome completo" name="nome" value={cliente.nome} onChange={(e) => setCliente((c) => ({ ...c, nome: e.target.value }))} required />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="E-mail" name="email" type="email" value={cliente.email} onChange={(e) => setCliente((c) => ({ ...c, email: e.target.value }))} required />
-                <Input label="Telefone" name="telefone" value={cliente.telefone} onChange={(e) => setCliente((c) => ({ ...c, telefone: e.target.value }))} placeholder="(11) 99999-0000" required />
+                <Input label="E-mail" name="email" type="email" value={cliente.email} onChange={(e) => setCliente((c) => ({ ...c, email: e.target.value }))} required autoComplete="email" />
+                <Input label="Telefone" name="telefone" type="tel" inputMode="numeric" maxLength={15} value={cliente.telefone}
+                  onChange={(e) => setCliente((c) => ({ ...c, telefone: maskPhone(e.target.value) }))}
+                  placeholder="(11) 99999-0000" required autoComplete="tel" />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="CPF (opcional)" name="cpf" value={cliente.cpf} onChange={(e) => setCliente((c) => ({ ...c, cpf: e.target.value }))} />
-                <Input label="Senha" name="senha" type="password" minLength={6} value={cliente.senha} onChange={(e) => setCliente((c) => ({ ...c, senha: e.target.value }))} required />
+                <Input label="CPF (opcional)" name="cpf" value={cliente.cpf} onChange={(e) => setCliente((c) => ({ ...c, cpf: e.target.value }))} inputMode="numeric" />
+                <Input label="Senha" name="senha" type="password" minLength={8} value={cliente.senha}
+                  onChange={(e) => setCliente((c) => ({ ...c, senha: e.target.value }))}
+                  hint="Mínimo de 8 caracteres, com letras e números." required autoComplete="new-password" />
               </div>
+              <Input label="Confirmar senha" name="confirmarSenha" type="password" minLength={8} value={cliente.confirmarSenha}
+                onChange={(e) => setCliente((c) => ({ ...c, confirmarSenha: e.target.value }))} required autoComplete="new-password" />
               <Input label="Endereço (opcional)" name="endereco" value={cliente.endereco} onChange={(e) => setCliente((c) => ({ ...c, endereco: e.target.value }))} />
             </>
           ) : (
@@ -107,11 +134,17 @@ export default function CadastroPage() {
                 <Input label="Responsável" name="responsavelNome" value={oficina.responsavelNome} onChange={(e) => setOficina((c) => ({ ...c, responsavelNome: e.target.value }))} required />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="E-mail do responsável" name="emailResponsavel" type="email" value={oficina.emailResponsavel} onChange={(e) => setOficina((c) => ({ ...c, emailResponsavel: e.target.value }))} required />
-                <Input label="Senha" name="senha" type="password" minLength={6} value={oficina.senha} onChange={(e) => setOficina((c) => ({ ...c, senha: e.target.value }))} required />
+                <Input label="E-mail do responsável" name="emailResponsavel" type="email" value={oficina.emailResponsavel} onChange={(e) => setOficina((c) => ({ ...c, emailResponsavel: e.target.value }))} required autoComplete="email" />
+                <Input label="Senha" name="senha" type="password" minLength={8} value={oficina.senha}
+                  onChange={(e) => setOficina((c) => ({ ...c, senha: e.target.value }))}
+                  hint="Mínimo de 8 caracteres, com letras e números." required autoComplete="new-password" />
               </div>
+              <Input label="Confirmar senha" name="confirmarSenha" type="password" minLength={8} value={oficina.confirmarSenha}
+                onChange={(e) => setOficina((c) => ({ ...c, confirmarSenha: e.target.value }))} required autoComplete="new-password" />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="Telefone da oficina" name="telefoneOficina" value={oficina.telefoneOficina} onChange={(e) => setOficina((c) => ({ ...c, telefoneOficina: e.target.value }))} />
+                <Input label="Telefone da oficina" name="telefoneOficina" type="tel" inputMode="numeric" maxLength={15} value={oficina.telefoneOficina}
+                  onChange={(e) => setOficina((c) => ({ ...c, telefoneOficina: maskPhone(e.target.value) }))}
+                  placeholder="(11) 3000-0000" autoComplete="tel" />
                 <Input label="E-mail da oficina" name="emailOficina" type="email" value={oficina.emailOficina} onChange={(e) => setOficina((c) => ({ ...c, emailOficina: e.target.value }))} />
               </div>
               <Input label="Endereço" name="endereco" value={oficina.endereco} onChange={(e) => setOficina((c) => ({ ...c, endereco: e.target.value }))} />

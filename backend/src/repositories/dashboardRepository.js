@@ -10,9 +10,10 @@ export async function oficinaKpis(oficinaId) {
        (SELECT COALESCE(SUM(valor_total),0) FROM ordens_servico WHERE oficina_id = ? AND status = 'concluida'
          AND concluida_em >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)) AS faturamento_mes,
        (SELECT COUNT(*) FROM estoque_pecas WHERE oficina_id = ? AND quantidade <= estoque_minimo) AS estoque_baixo,
+       (SELECT COUNT(*) FROM agendamentos WHERE oficina_id = ? AND status IN ('pendente','confirmado')) AS agendamentos_ativos,
        (SELECT COUNT(*) FROM agendamentos WHERE oficina_id = ? AND status IN ('pendente','confirmado')
          AND data_agendamento >= CURDATE()) AS agendamentos_futuros`,
-    [oficinaId, oficinaId, oficinaId, oficinaId, oficinaId, oficinaId],
+    [oficinaId, oficinaId, oficinaId, oficinaId, oficinaId, oficinaId, oficinaId],
   );
 }
 
@@ -43,9 +44,10 @@ export async function clienteKpis(clienteId) {
        (SELECT COUNT(*) FROM veiculos WHERE cliente_id = ?) AS veiculos,
        (SELECT COUNT(*) FROM ordens_servico WHERE cliente_id = ? AND status IN ('em_andamento','aguardando_pecas','aguardando_aprovacao')) AS servicos_andamento,
        (SELECT COUNT(*) FROM orcamentos WHERE cliente_id = ? AND status = 'pendente') AS orcamentos_pendentes,
+       (SELECT COUNT(*) FROM agendamentos WHERE cliente_id = ? AND status IN ('pendente','confirmado')) AS agendamentos_ativos,
        (SELECT COUNT(*) FROM agendamentos WHERE cliente_id = ? AND status IN ('pendente','confirmado') AND data_agendamento >= CURDATE()) AS agendamentos_futuros,
        (SELECT COUNT(*) FROM historico_veiculos h JOIN veiculos v ON v.id = h.veiculo_id WHERE v.cliente_id = ?) AS total_manutencoes`,
-    [clienteId, clienteId, clienteId, clienteId, clienteId],
+    [clienteId, clienteId, clienteId, clienteId, clienteId, clienteId],
   );
 }
 

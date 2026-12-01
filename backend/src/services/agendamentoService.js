@@ -7,6 +7,29 @@ import { badRequest, forbidden, notFound } from '../utils/AppError.js';
 
 const STATUS = ['pendente', 'confirmado', 'concluido', 'cancelado'];
 
+/** Data de hoje no fuso do usuário (Brasil), no formato YYYY-MM-DD. */
+function todayIso() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function normalizeDate(value) {
+  const text = String(value || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw badRequest('Informe uma data de agendamento válida.');
+  if (text < todayIso()) throw badRequest('Escolha uma data a partir de hoje.');
+  return text;
+}
+
+function normalizeTime(value) {
+  const text = String(value || '').slice(0, 5);
+  if (!/^\d{2}:\d{2}$/.test(text)) throw badRequest('Informe um horário de agendamento válido.');
+  return text;
+}
+
 function filtersFor(context) {
   if (context.perfil === 'cliente') return { clienteId: context.clienteId };
   if (context.perfil === 'admin_geral') return {};
@@ -38,6 +61,8 @@ export async function create(data, context) {
   if (!data.veiculoId || !data.dataAgendamento || !data.horario) {
     throw badRequest('Veículo, data e horário são obrigatórios.');
   }
+  const dataAgendamento = normalizeDate(data.dataAgendamento);
+  const horario = normalizeTime(data.horario);
 
   // A oficina é inferida do contexto (equipe) ou da primeira oficina autorizada (cliente).
   let oficinaId = data.oficinaId ?? (context.perfil === 'cliente' ? null : context.oficinaId);
@@ -62,6 +87,8 @@ export async function create(data, context) {
 
   const agendamento = await agendamentoRepository.create({
     ...data,
+    dataAgendamento,
+    horario,
     oficinaId: Number(oficinaId),
     clienteId: veiculo.cliente_id,
     status: data.status || 'pendente',
@@ -109,6 +136,12 @@ export async function update(id, data, context) {
   };
   for (const [key, column] of Object.entries(aliases)) {
     if (data[key] !== undefined) fields[column] = data[key];
+  }
+  if (fields.data_agendamento !== undefined) {
+    fields.data_agendamento = normalizeDate(fields.data_agendamento);
+  }
+  if (fields.horario !== undefined) {
+    fields.horario = normalizeTime(fields.horario);
   }
   const atualizado = await agendamentoRepository.update(id, fields);
 

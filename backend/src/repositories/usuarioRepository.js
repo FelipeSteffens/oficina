@@ -23,6 +23,13 @@ export async function findById(id, conn = null) {
   return rows[0] ?? null;
 }
 
+/** Uso interno: inclui o hash para validar a senha atual. Nunca expor na API. */
+export async function findByIdSecure(id, conn = null) {
+  const executor = conn || pool;
+  const [rows] = await executor.execute('SELECT * FROM usuarios WHERE id = ?', [id]);
+  return rows[0] ?? null;
+}
+
 export async function findByEmail(email) {
   return queryOne('SELECT * FROM usuarios WHERE email = ?', [email]);
 }

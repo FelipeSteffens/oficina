@@ -4,6 +4,7 @@ import * as usuarioRepository from '../repositories/usuarioRepository.js';
 import * as funcionarioRepository from '../repositories/funcionarioRepository.js';
 import * as auditoriaRepository from '../repositories/auditoriaRepository.js';
 import { hashPassword } from '../utils/password.js';
+import { passwordError, phoneError } from '../utils/validation.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,7 +18,15 @@ function validateAdminEmail(email) {
 }
 
 function validateAdminSenha(senha) {
-  if (String(senha).length < 6) throw badRequest('A senha do administrador deve ter pelo menos 6 caracteres.');
+  const erro = passwordError(senha);
+  if (erro) throw badRequest(erro);
+}
+
+function validateOficinaTelefone(telefone, { optional = true } = {}) {
+  const value = String(telefone || '').trim();
+  if (!value && optional) return;
+  const erro = phoneError(value, 'telefone da oficina');
+  if (erro) throw badRequest(erro);
 }
 
 async function ensureEmailAvailable(email, currentUsuarioId = null) {
@@ -70,6 +79,7 @@ export async function create(data, context) {
   }
   validateAdminEmail(emailAdmin);
   validateAdminSenha(senha);
+  validateOficinaTelefone(data.telefone);
 
   if (await oficinaRepository.findByCnpj(cnpj)) {
     throw conflict('Já existe uma oficina cadastrada com este CNPJ.');
@@ -128,6 +138,7 @@ export async function update(id, data, context) {
   }
   if (oficinaFields.email) oficinaFields.email = normalizeEmail(oficinaFields.email);
   if (data.ativa !== undefined) oficinaFields.ativa = toBoolean(data.ativa);
+  if (oficinaFields.telefone !== undefined) validateOficinaTelefone(oficinaFields.telefone);
 
   if (oficinaFields.cnpj) {
     const existente = await oficinaRepository.findByCnpj(oficinaFields.cnpj);
